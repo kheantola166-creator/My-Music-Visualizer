@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cyberpunk Music Spectrum</title>
+    <title>Cyberpunk Music Visualizer Pro</title>
     <style>
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Khmer OS Battambang', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Khmer OS Battambang', 'Segoe UI', Tahoma, sans-serif;
         }
 
         body {
@@ -22,10 +22,8 @@
             min-height: 100vh;
             padding: 20px;
             overflow-x: hidden;
-            position: relative;
         }
 
-        /* Background Particle Canvas */
         #bg-canvas {
             position: fixed;
             top: 0;
@@ -36,7 +34,6 @@
             background: radial-gradient(circle at center, #0f1026 0%, #03030a 100%);
         }
 
-        /* Main Container with Glassmorphism */
         .container {
             background: rgba(255, 255, 255, 0.05);
             backdrop-filter: blur(16px);
@@ -44,7 +41,7 @@
             border: 1px solid rgba(255, 255, 255, 0.1);
             box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 242, 254, 0.2);
             border-radius: 20px;
-            padding: 30px;
+            padding: 25px;
             width: 100%;
             max-width: 650px;
             text-align: center;
@@ -54,54 +51,37 @@
             background: linear-gradient(45deg, #00f2fe, #4facfe, #ff0844);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            font-size: 28px;
-            margin-bottom: 8px;
-            text-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+            font-size: 26px;
+            margin-bottom: 5px;
         }
 
-        p.subtitle {
-            color: #a0aec0;
-            font-size: 14px;
-            margin-bottom: 20px;
-        }
+        p.subtitle { color: #a0aec0; font-size: 13px; margin-bottom: 15px; }
 
         .upload-container {
             border: 2px dashed rgba(0, 242, 254, 0.4);
             border-radius: 12px;
-            padding: 15px;
-            margin-bottom: 20px;
+            padding: 12px;
+            margin-bottom: 15px;
             background: rgba(0, 0, 0, 0.2);
-            transition: 0.3s;
-        }
-
-        .upload-container:hover {
-            border-color: #00f2fe;
-            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
         }
 
         .file-input { display: none; }
-
         .upload-btn {
             background: linear-gradient(45deg, #11998e, #38ef7d);
             color: white;
-            padding: 10px 22px;
+            padding: 8px 20px;
             border-radius: 30px;
             cursor: pointer;
             font-weight: bold;
             display: inline-block;
             box-shadow: 0 4px 15px rgba(56, 239, 125, 0.3);
-            transition: 0.3s;
-        }
-
-        .upload-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(56, 239, 125, 0.5);
+            font-size: 14px;
         }
 
         .style-selector {
             display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
+            gap: 8px;
+            margin-bottom: 15px;
             justify-content: center;
             flex-wrap: wrap;
         }
@@ -110,11 +90,11 @@
             background: rgba(255, 255, 255, 0.08);
             color: #e2e8f0;
             border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 8px 18px;
+            padding: 6px 14px;
             border-radius: 20px;
             cursor: pointer;
             transition: 0.3s;
-            font-size: 14px;
+            font-size: 13px;
         }
 
         .style-btn.active, .style-btn:hover {
@@ -125,27 +105,108 @@
             box-shadow: 0 0 15px rgba(0, 242, 254, 0.6);
         }
 
-        audio {
-            width: 100%;
-            margin-bottom: 20px;
-            filter: invert(0.9) hue-rotate(180deg);
-        }
-
         canvas#spectrum {
             width: 100%;
-            height: 260px;
+            height: 220px;
             background: rgba(0, 0, 0, 0.4);
             border-radius: 12px;
             border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 15px;
+        }
+
+        /* Custom Audio Controls Style */
+        .controls-container {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .progress-bar-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: #00f2fe;
+            margin-bottom: 12px;
+        }
+
+        .progress-bar {
+            flex-grow: 1;
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            cursor: pointer;
+        }
+
+        .progress-bar::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #00f2fe;
+            box-shadow: 0 0 8px #00f2fe;
+        }
+
+        .buttons-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-action {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            font-size: 18px;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-action:hover {
+            background: #00f2fe;
+            color: #000;
+            box-shadow: 0 0 10px #00f2fe;
+        }
+
+        .volume-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .volume-bar {
+            width: 80px;
+            -webkit-appearance: none;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            cursor: pointer;
+        }
+
+        .volume-bar::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #38ef7d;
         }
     </style>
 </head>
 <body>
 
-    <!-- Animated Background -->
     <canvas id="bg-canvas"></canvas>
 
-    <!-- Main Player Card -->
     <div class="container">
         <h1>✨ Cyberpunk Spectrum</h1>
         <p class="subtitle">អាប់ឡូតបទចម្រៀង MP3 ដើម្បីទទួលបានបទពិសោធន៍រលកសំឡេងភ្លើង Neon</p>
@@ -153,7 +214,7 @@
         <div class="upload-container">
             <input type="file" id="audio-file" class="file-input" accept="audio/*">
             <label for="audio-file" class="upload-btn">🎵 ជ្រើសរើសបទ MP3</label>
-            <div id="song-name" style="margin-top: 10px; color: #00f2fe; font-size: 13px;">មិនទាន់មានបទចម្រៀង</div>
+            <div id="song-name" style="margin-top: 8px; color: #00f2fe; font-size: 12px;">មិនទាន់មានបទចម្រៀង</div>
         </div>
 
         <div class="style-selector">
@@ -162,27 +223,42 @@
             <button class="style-btn" onclick="changeStyle('wave')">🌊 Glow Wave</button>
         </div>
 
-        <audio id="audio" controls></audio>
         <canvas id="spectrum"></canvas>
+
+        <!-- Custom Audio Player Controls -->
+        <div class="controls-container">
+            <div class="progress-bar-container">
+                <span id="current-time">0:00</span>
+                <input type="range" id="progress" class="progress-bar" value="0" min="0" step="0.1">
+                <span id="duration">0:00</span>
+            </div>
+
+            <div class="buttons-row">
+                <div style="width: 100px;"></div> <!-- Spacer -->
+
+                <button class="btn-action" id="play-btn">▶</button>
+
+                <div class="volume-container">
+                    🔊 <input type="range" id="volume" class="volume-bar" value="1" min="0" max="1" step="0.05">
+                </div>
+            </div>
+        </div>
+
+        <audio id="audio"></audio>
     </div>
 
     <script>
-        // BACKGROUND PARTICLES ANIMATION
+        // BACKGROUND ANIMATION
         const bgCanvas = document.getElementById('bg-canvas');
         const bgCtx = bgCanvas.getContext('2d');
         let particles = [];
 
-        function resizeBg() {
-            bgCanvas.width = window.innerWidth;
-            bgCanvas.height = window.innerHeight;
-        }
+        function resizeBg() { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
         window.addEventListener('resize', resizeBg);
         resizeBg();
 
         class Particle {
-            constructor() {
-                this.reset();
-            }
+            constructor() { this.reset(); }
             reset() {
                 this.x = Math.random() * bgCanvas.width;
                 this.y = Math.random() * bgCanvas.height;
@@ -192,11 +268,8 @@
                 this.alpha = Math.random() * 0.5 + 0.2;
             }
             update() {
-                this.x += this.speedX;
-                this.y += this.speedY;
-                if (this.x < 0 || this.x > bgCanvas.width || this.y < 0 || this.y > bgCanvas.height) {
-                    this.reset();
-                }
+                this.x += this.speedX; this.y += this.speedY;
+                if (this.x < 0 || this.x > bgCanvas.width || this.y < 0 || this.y > bgCanvas.height) this.reset();
             }
             draw() {
                 bgCtx.fillStyle = `rgba(0, 242, 254, ${this.alpha})`;
@@ -205,9 +278,7 @@
                 bgCtx.fill();
             }
         }
-
         for (let i = 0; i < 70; i++) particles.push(new Particle());
-
         function animateBg() {
             bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
             particles.forEach(p => { p.update(); p.draw(); });
@@ -215,21 +286,24 @@
         }
         animateBg();
 
-        // MUSIC SPECTRUM VISUALIZER
+        // SPECTRUM & AUDIO LOGIC
         const audio = document.getElementById('audio');
         const fileInput = document.getElementById('audio-file');
         const songNameDisplay = document.getElementById('song-name');
         const canvas = document.getElementById('spectrum');
         const ctx = canvas.getContext('2d');
 
+        const playBtn = document.getElementById('play-btn');
+        const progress = document.getElementById('progress');
+        const currentTimeEl = document.getElementById('current-time');
+        const durationEl = document.getElementById('duration');
+        const volumeBar = document.getElementById('volume');
+
         let audioCtx, analyser, source;
         let isContextSetup = false;
         let currentStyle = 'bars';
 
-        function resizeSpectrum() {
-            canvas.width = canvas.clientWidth;
-            canvas.height = canvas.clientHeight;
-        }
+        function resizeSpectrum() { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
         window.addEventListener('resize', resizeSpectrum);
         resizeSpectrum();
 
@@ -237,10 +311,47 @@
             if (this.files.length === 0) return;
             const file = this.files[0];
             audio.src = URL.createObjectURL(file);
-            songNameDisplay.textContent = "🎧 កំពុងលេង៖ " + file.name;
+            songNameDisplay.textContent = "🎧 " + file.name;
             audio.play();
+            playBtn.textContent = '⏸';
             setupAudioContext();
         });
+
+        playBtn.addEventListener('click', () => {
+            if (!audio.src) return;
+            if (audio.paused) {
+                audio.play();
+                playBtn.textContent = '⏸';
+            } else {
+                audio.pause();
+                playBtn.textContent = '▶';
+            }
+            setupAudioContext();
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) {
+                progress.value = (audio.currentTime / audio.duration) * 100;
+                currentTimeEl.textContent = formatTime(audio.currentTime);
+                durationEl.textContent = formatTime(audio.duration);
+            }
+        });
+
+        progress.addEventListener('input', () => {
+            if (audio.duration) {
+                audio.currentTime = (progress.value / 100) * audio.duration;
+            }
+        });
+
+        volumeBar.addEventListener('input', (e) => {
+            audio.volume = e.target.value;
+        });
+
+        function formatTime(secs) {
+            const m = Math.floor(secs / 60);
+            const s = Math.floor(secs % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
 
         function changeStyle(style) {
             currentStyle = style;
@@ -264,7 +375,6 @@
             requestAnimationFrame(drawVisualizer);
             const bufferLength = analyser.frequencyBinCount;
             const dataArray = new Uint8Array(bufferLength);
-            
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
             if (currentStyle === 'bars') {
@@ -282,15 +392,11 @@
                     ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
                     x += barWidth;
                 }
-            } 
-            else if (currentStyle === 'circle') {
+            } else if (currentStyle === 'circle') {
                 analyser.getByteFrequencyData(dataArray);
-                const centerX = canvas.width / 2;
-                const centerY = canvas.height / 2;
-                const radius = 55;
-
+                const centerX = canvas.width / 2, centerY = canvas.height / 2, radius = 50;
                 for (let i = 0; i < bufferLength; i++) {
-                    const barHeight = (dataArray[i] / 255) * 65;
+                    const barHeight = (dataArray[i] / 255) * 55;
                     const angle = (i * 2 * Math.PI) / bufferLength;
                     const x1 = centerX + Math.cos(angle) * radius;
                     const y1 = centerY + Math.sin(angle) * radius;
@@ -304,30 +410,23 @@
                     ctx.lineTo(x2, y2);
                     ctx.stroke();
                 }
-            } 
-            else if (currentStyle === 'wave') {
+            } else if (currentStyle === 'wave') {
                 analyser.getByteTimeDomainData(dataArray);
                 ctx.lineWidth = 3;
                 ctx.strokeStyle = '#00f2fe';
-                ctx.shadowBlur = 10;
-                ctx.shadowColor = '#00f2fe';
+                ctx.shadowBlur = 8; ctx.shadowColor = '#00f2fe';
                 ctx.beginPath();
-
                 const sliceWidth = canvas.width / bufferLength;
                 let x = 0;
-
                 for (let i = 0; i < bufferLength; i++) {
                     const v = dataArray[i] / 128.0;
                     const y = (v * canvas.height) / 2;
-
-                    if (i === 0) ctx.moveTo(x, y);
-                    else ctx.lineTo(x, y);
-
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                     x += sliceWidth;
                 }
                 ctx.lineTo(canvas.width, canvas.height / 2);
                 ctx.stroke();
-                ctx.shadowBlur = 0; // reset
+                ctx.shadowBlur = 0;
             }
         }
     </script>
