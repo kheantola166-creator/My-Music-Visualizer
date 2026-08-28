@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Music Spectrum</title>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+      margin: 0;
+    }
+    h1 { color: #38bdf8; }
+    canvas {
+      background: #1e293b;
+      border: 2px solid #38bdf8;
+      border-radius: 8px;
+      margin-top: 15px;
+      max-width: 100%;
+    }
+    audio { margin-top: 15px; width: 80%; max-width: 500px; }
+    .playlist {
+      list-style: none;
+      padding: 0;
+      max-width: 400px;
+      margin: 20px auto;
+    }
+    .playlist li {
+      background: #334155;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .playlist li:hover { background: #0284c7; }
+  </style>
+</head>
+<body>
+
+  <h1>🎵 Music Spectrum & Playlist</h1>
+  <p>ជ្រើសរើសបទចម្រៀងខាងក្រោមដើម្បីស្តាប់ និងមើលរលកសំឡេង៖</p>
+
+  <audio id="audio" controls crossorigin="anonymous"></audio><br>
+  <canvas id="canvas" width="600" height="200"></canvas>
+
+  <h3>🎶 បញ្ជីបទចម្រៀង (Playlist)</h3>
+  <ul class="playlist">
+    <li onclick="playSong('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3', 'Song 01 - Chill Beats')">▶️ Song 01 - Chill Beats</li>
+    <li onclick="playSong('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3', 'Song 02 - Electronic')">▶️ Song 02 - Electronic</li>
+    <li onclick="playSong('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3', 'Song 03 - Acoustic')">▶️ Song 03 - Acoustic</li>
+  </ul>
+
+  <script>
+    const audio = document.getElementById('audio');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let audioCtx, analyser, source;
+
+    function playSong(url, title) {
+      audio.src = url;
+      audio.play();
+      if (!audioCtx) setupVisualizer();
+    }
+
+    function setupVisualizer() {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser();
+      source = audioCtx.createMediaElementSource(audio);
+      source.connect(analyser);
+      analyser.connect(audioCtx.destination);
+      analyser.fftSize = 64;
+
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+
+      function draw() {
+        requestAnimationFrame(draw);
+        analyser.getByteFrequencyData(dataArray);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const barWidth = (canvas.width / bufferLength) - 3;
+        let x = 0;
+
+        for (let i = 0; i < bufferLength; i++) {
+          const barHeight = dataArray[i];
+          ctx.fillStyle = `hsl(${i * 12 + 180}, 100%, 50%)`;
+          ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+          x += barWidth + 3;
+        }
+      }
+      draw();
+    }
+  </script>
+</body>
+</html>
