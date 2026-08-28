@@ -1,99 +1,208 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="km">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Music Spectrum</title>
-  <style>
-    body {
-      background-color: #0f172a;
-      color: #fff;
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 20px;
-      margin: 0;
-    }
-    h1 { color: #38bdf8; }
-    canvas {
-      background: #1e293b;
-      border: 2px solid #38bdf8;
-      border-radius: 8px;
-      margin-top: 15px;
-      max-width: 100%;
-    }
-    audio { margin-top: 15px; width: 80%; max-width: 500px; }
-    .playlist {
-      list-style: none;
-      padding: 0;
-      max-width: 400px;
-      margin: 20px auto;
-    }
-    .playlist li {
-      background: #334155;
-      padding: 12px;
-      margin: 8px 0;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .playlist li:hover { background: #0284c7; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Spectrum & Local MP3 Player</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Khmer OS Battambang', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #58a6ff;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        p.subtitle {
+            color: #8b949e;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .upload-container {
+            background-color: #161b22;
+            border: 2px dashed #30363d;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+        }
+
+        .upload-container:hover {
+            border-color: #58a6ff;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background-color: #238636;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.2s;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .upload-btn:hover {
+            background-color: #2ea043;
+        }
+
+        .current-song {
+            font-size: 14px;
+            color: #7ee787;
+            margin-top: 10px;
+            word-break: break-all;
+        }
+
+        audio {
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        canvas {
+            width: 100%;
+            max-width: 600px;
+            height: 250px;
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+    </style>
 </head>
 <body>
 
-  <h1>🎵 Music Spectrum & Playlist</h1>
-  <p>ជ្រើសរើសបទចម្រៀងខាងក្រោមដើម្បីស្តាប់ និងមើលរលកសំឡេង៖</p>
+    <h1>🎵 Music Spectrum Visualizer</h1>
+    <p class="subtitle">ជ្រើសរើសបទចម្រៀង MP3 ចេញពីឧបករណ៍របស់អ្នកដើម្បីលេង និងមើលរលកសំឡេង</p>
 
-  <audio id="audio" controls crossorigin="anonymous"></audio><br>
-  <canvas id="canvas" width="600" height="200"></canvas>
+    <!-- Upload Section -->
+    <div class="upload-container">
+        <p>📁 ជ្រើសរើស ឬ Drag & Drop ឯកសារ MP3 ទីនេះ</p>
+        <input type="file" id="audio-file" class="file-input" accept="audio/*">
+        <label for="audio-file" class="upload-btn"> Choose Local MP3</label>
+        <div class="current-song" id="song-name">មិនទាន់ជ្រើសរើសបទចម្រៀងនៅឡើយទេ</div>
+    </div>
 
-  <h3>🎶 បញ្ជីបទចម្រៀង (Playlist)</h3>
-  <ul class="playlist">
-    <li onclick="playSong('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3', 'Song 01 - Chill Beats')">▶️ Song 01 - Chill Beats</li>
-    <li onclick="playSong('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3', 'Song 02 - Electronic')">▶️ Song 02 - Electronic</li>
-    <li onclick="playSong('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3', 'Song 03 - Acoustic')">▶️ Song 03 - Acoustic</li>
-  </ul>
+    <!-- Audio Player -->
+    <audio id="audio" controls></audio>
 
-  <script>
-    const audio = document.getElementById('audio');
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    let audioCtx, analyser, source;
+    <!-- Canvas for Visualizer -->
+    <canvas id="canvas"></canvas>
 
-    function playSong(url, title) {
-      audio.src = url;
-      audio.play();
-      if (!audioCtx) setupVisualizer();
-    }
+    <script>
+        const audio = document.getElementById('audio');
+        const fileInput = document.getElementById('audio-file');
+        const songNameDisplay = document.getElementById('song-name');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
 
-    function setupVisualizer() {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      analyser = audioCtx.createAnalyser();
-      source = audioCtx.createMediaElementSource(audio);
-      source.connect(analyser);
-      analyser.connect(audioCtx.destination);
-      analyser.fftSize = 64;
+        let audioCtx;
+        let analyser;
+        let source;
+        let isContextSetup = false;
 
-      const bufferLength = analyser.frequencyBinCount;
-      const dataArray = new Uint8Array(bufferLength);
-
-      function draw() {
-        requestAnimationFrame(draw);
-        analyser.getByteFrequencyData(dataArray);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        const barWidth = (canvas.width / bufferLength) - 3;
-        let x = 0;
-
-        for (let i = 0; i < bufferLength; i++) {
-          const barHeight = dataArray[i];
-          ctx.fillStyle = `hsl(${i * 12 + 180}, 100%, 50%)`;
-          ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
-          x += barWidth + 3;
+        // Resize Canvas dynamically
+        function resizeCanvas() {
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
         }
-      }
-      draw();
-    }
-  </script>
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Handle File Upload
+        fileInput.addEventListener('change', function() {
+            const files = this.files;
+            if (files.length === 0) return;
+
+            const file = files[0];
+            const url = URL.createObjectURL(file);
+            
+            audio.src = url;
+            songNameDisplay.textContent = "🎧 កំពុងលេងបទ៖ " + file.name;
+            
+            audio.play();
+            setupAudioContext();
+        });
+
+        // Setup Audio Context & Analyser
+        function setupAudioContext() {
+            if (isContextSetup) return;
+
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioCtx.createAnalyser();
+
+            source = audioCtx.createMediaElementSource(audio);
+            source.connect(analyser);
+            analyser.connect(audioCtx.destination);
+
+            analyser.fftSize = 128;
+            drawVisualizer();
+
+            isContextSetup = true;
+        }
+
+        // Play event fix for browser autoplay policies
+        audio.addEventListener('play', () => {
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        });
+
+        // Draw Spectrum
+        function drawVisualizer() {
+            requestAnimationFrame(drawVisualizer);
+
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            analyser.getByteFrequencyData(dataArray);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const barWidth = (canvas.width / bufferLength) * 1.5;
+            let x = 0;
+
+            for (let i = 0; i < bufferLength; i++) {
+                const barHeight = (dataArray[i] / 255) * canvas.height;
+
+                // Color gradient effect
+                const r = barHeight + (25 * (i / bufferLength));
+                const g = 150 * (i / bufferLength);
+                const b = 255;
+
+                ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
+
+                x += barWidth;
+            }
+        }
+    </script>
 </body>
 </html>
