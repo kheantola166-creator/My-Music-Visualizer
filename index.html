@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cyberpunk Music Visualizer Pro - Video Export</title>
+    <title>Cyberpunk Spectrum - MP4 Exporter</title>
     <style>
         * {
             box-sizing: border-box;
@@ -66,6 +66,7 @@
         }
 
         .file-input { display: none; }
+
         .upload-btn {
             background: linear-gradient(45deg, #11998e, #38ef7d);
             color: white;
@@ -239,7 +240,7 @@
         <div class="upload-container">
             <input type="file" id="audio-file" class="file-input" accept="audio/*">
             <label for="audio-file" class="upload-btn">🎵 ជ្រើសរើសបទ MP3</label>
-            <button id="record-btn" class="record-btn">🎥 Record Video</button>
+            <button id="record-btn" class="record-btn">🎬 Export MP4 Video</button>
             <div id="song-name" style="margin-top: 8px; color: #00f2fe; font-size: 12px;">មិនទាន់មានបទចម្រៀង</div>
         </div>
 
@@ -403,7 +404,7 @@
             isContextSetup = true;
         }
 
-        // VIDEO RECORDING LOGIC
+        // MP4 VIDEO RECORDING LOGIC
         recordBtn.addEventListener('click', () => {
             if (!isRecording) {
                 startRecording();
@@ -428,7 +429,16 @@
                 ...audioStream.getAudioTracks()
             ]);
 
-            mediaRecorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm' });
+            // MP4 MimeType Fallback logic
+            let options = { mimeType: 'video/mp4;codecs=avc1' };
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                options = { mimeType: 'video/mp4' };
+            }
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                options = { mimeType: 'video/webm;codecs=vp9' };
+            }
+
+            mediaRecorder = new MediaRecorder(combinedStream, options);
             recordedChunks = [];
 
             mediaRecorder.ondataavailable = (e) => {
@@ -436,24 +446,25 @@
             };
 
             mediaRecorder.onstop = () => {
-                const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                const extension = mediaRecorder.mimeType.includes('mp4') ? 'mp4' : 'webm';
+                const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = 'music-spectrum-video.webm';
+                a.download = `music-spectrum-video.${extension}`;
                 a.click();
             };
 
             mediaRecorder.start();
             isRecording = true;
-            recordBtn.textContent = '⏹ Stop & Download';
+            recordBtn.textContent = '⏹ Stop & Export';
             recordBtn.classList.add('recording');
         }
 
         function stopRecording() {
             mediaRecorder.stop();
             isRecording = false;
-            recordBtn.textContent = '🎥 Record Video';
+            recordBtn.textContent = '🎬 Export MP4 Video';
             recordBtn.classList.remove('recording');
         }
 
