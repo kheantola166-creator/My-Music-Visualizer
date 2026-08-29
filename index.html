@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cyberpunk Spectrum - MP4 Exporter</title>
+    <title>Cyberpunk Spectrum - Ultimate Edition</title>
+    <!-- jsmediatags for extracting cover art from MP3 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -24,14 +26,14 @@
             overflow-x: hidden;
         }
 
-        #bg-canvas {
+        #export-canvas {
             position: fixed;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
+            width: 100vw;
+            height: 100vh;
             z-index: -1;
-            background: radial-gradient(circle at center, #0f1026 0%, #03030a 100%);
+            background: #03030a;
         }
 
         .container {
@@ -45,6 +47,7 @@
             width: 100%;
             max-width: 650px;
             text-align: center;
+            transition: opacity 0.5s ease;
         }
 
         h1 {
@@ -105,15 +108,15 @@
             100% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); }
         }
 
-        .style-selector {
+        .style-selector, .theme-selector {
             display: flex;
             gap: 8px;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
             justify-content: center;
             flex-wrap: wrap;
         }
 
-        .style-btn {
+        .style-btn, .theme-btn {
             background: rgba(255, 255, 255, 0.08);
             color: #e2e8f0;
             border: 1px solid rgba(255, 255, 255, 0.15);
@@ -121,10 +124,10 @@
             border-radius: 20px;
             cursor: pointer;
             transition: 0.3s;
-            font-size: 13px;
+            font-size: 12px;
         }
 
-        .style-btn.active, .style-btn:hover {
+        .style-btn.active, .style-btn:hover, .theme-btn.active, .theme-btn:hover {
             background: linear-gradient(45deg, #00f2fe, #4facfe);
             color: #000;
             font-weight: bold;
@@ -132,20 +135,12 @@
             box-shadow: 0 0 15px rgba(0, 242, 254, 0.6);
         }
 
-        canvas#spectrum {
-            width: 100%;
-            height: 220px;
-            background: rgba(0, 0, 0, 0.4);
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            margin-bottom: 15px;
-        }
-
         .controls-container {
             background: rgba(0, 0, 0, 0.3);
             padding: 15px;
             border-radius: 12px;
             border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-top: 15px;
         }
 
         .progress-bar-container {
@@ -227,15 +222,33 @@
             border-radius: 50%;
             background: #38ef7d;
         }
+
+        #recording-overlay {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 8, 68, 0.9);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            display: none;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 0 20px rgba(255, 8, 68, 0.8);
+        }
     </style>
 </head>
 <body>
 
-    <canvas id="bg-canvas"></canvas>
+    <!-- Single Combined Canvas for Background + Visualizer (Used for Clean Export) -->
+    <canvas id="export-canvas"></canvas>
 
-    <div class="container">
+    <div id="recording-overlay" onclick="stopRecording()">⏹ ចុចត្រង់នេះដើម្បីបញ្ចប់ការថត (Stop & Save)</div>
+
+    <div class="container" id="main-ui">
         <h1>✨ Cyberpunk Spectrum</h1>
-        <p class="subtitle">អាប់ឡូតបទចម្រៀង MP3 ដើម្បីទទួលបានបទពិសោធន៍រលកសំឡេងភ្លើង Neon</p>
+        <p class="subtitle">អាប់ឡូតបទ MP3 ដើម្បីទទួលបានបទពិសោធន៍រលកសំឡេងភ្លើង Neon</p>
 
         <div class="upload-container">
             <input type="file" id="audio-file" class="file-input" accept="audio/*">
@@ -245,12 +258,18 @@
         </div>
 
         <div class="style-selector">
-            <button class="style-btn active" onclick="changeStyle('bars')">📊 Cyber Bars</button>
-            <button class="style-btn" onclick="changeStyle('circle')">⭕ Neon Circle</button>
-            <button class="style-btn" onclick="changeStyle('wave')">🌊 Glow Wave</button>
+            <button class="style-btn active" onclick="changeStyle('circle', event)">⭕ Neon Circle</button>
+            <button class="style-btn" onclick="changeStyle('bars', event)">📊 Cyber Bars</button>
+            <button class="style-btn" onclick="changeStyle('wave', event)">🌊 Glow Wave</button>
         </div>
 
-        <canvas id="spectrum"></canvas>
+        <!-- Neon Theme Selector -->
+        <div class="theme-selector">
+            <button class="theme-btn active" onclick="changeTheme('cyber', event)">🩵 Cyberpunk</button>
+            <button class="theme-btn" onclick="changeTheme('fire', event)">🔥 Fire Flame</button>
+            <button class="theme-btn" onclick="changeTheme('matrix', event)">🟢 Matrix Green</button>
+            <button class="theme-btn" onclick="changeTheme('synth', event)">🟣 Synthwave</button>
+        </div>
 
         <div class="controls-container">
             <div class="progress-bar-container">
@@ -272,20 +291,25 @@
     </div>
 
     <script>
-        // BACKGROUND ANIMATION
-        const bgCanvas = document.getElementById('bg-canvas');
-        const bgCtx = bgCanvas.getContext('2d');
+        const mainCanvas = document.getElementById('export-canvas');
+        const ctx = mainCanvas.getContext('2d');
+        const mainUI = document.getElementById('main-ui');
+        const recordingOverlay = document.getElementById('recording-overlay');
+
+        function resizeCanvas() {
+            mainCanvas.width = window.innerWidth;
+            mainCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // PARTICLES (BACKGROUND)
         let particles = [];
-
-        function resizeBg() { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
-        window.addEventListener('resize', resizeBg);
-        resizeBg();
-
         class Particle {
             constructor() { this.reset(); }
             reset() {
-                this.x = Math.random() * bgCanvas.width;
-                this.y = Math.random() * bgCanvas.height;
+                this.x = Math.random() * mainCanvas.width;
+                this.y = Math.random() * mainCanvas.height;
                 this.size = Math.random() * 2 + 0.5;
                 this.speedX = (Math.random() - 0.5) * 0.5;
                 this.speedY = (Math.random() - 0.5) * 0.5;
@@ -293,30 +317,21 @@
             }
             update() {
                 this.x += this.speedX; this.y += this.speedY;
-                if (this.x < 0 || this.x > bgCanvas.width || this.y < 0 || this.y > bgCanvas.height) this.reset();
+                if (this.x < 0 || this.x > mainCanvas.width || this.y < 0 || this.y > mainCanvas.height) this.reset();
             }
-            draw() {
-                bgCtx.fillStyle = `rgba(0, 242, 254, ${this.alpha})`;
-                bgCtx.beginPath();
-                bgCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-                bgCtx.fill();
+            draw(themeColor) {
+                ctx.fillStyle = themeColor;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
             }
         }
-        for (let i = 0; i < 70; i++) particles.push(new Particle());
-        function animateBg() {
-            bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
-            particles.forEach(p => { p.update(); p.draw(); });
-            requestAnimationFrame(animateBg);
-        }
-        animateBg();
+        for (let i = 0; i < 80; i++) particles.push(new Particle());
 
-        // SPECTRUM & AUDIO LOGIC
+        // AUDIO & STATE
         const audio = document.getElementById('audio');
         const fileInput = document.getElementById('audio-file');
         const songNameDisplay = document.getElementById('song-name');
-        const canvas = document.getElementById('spectrum');
-        const ctx = canvas.getContext('2d');
-
         const playBtn = document.getElementById('play-btn');
         const progress = document.getElementById('progress');
         const currentTimeEl = document.getElementById('current-time');
@@ -326,21 +341,45 @@
 
         let audioCtx, analyser, source, dest;
         let isContextSetup = false;
-        let currentStyle = 'bars';
+        let currentStyle = 'circle';
+        let currentTheme = 'cyber';
+        let albumCoverImg = new Image();
+        let hasCover = false;
+        let discRotation = 0;
 
-        let mediaRecorder;
-        let recordedChunks = [];
-        let isRecording = false;
+        // THEME COLORS
+        const themes = {
+            cyber: { primary: '#00f2fe', secondary: '#4facfe', accent: '#ff0844', particle: 'rgba(0, 242, 254, 0.4)' },
+            fire: { primary: '#ff4e50', secondary: '#f9d423', accent: '#ff0844', particle: 'rgba(255, 78, 80, 0.4)' },
+            matrix: { primary: '#00ff66', secondary: '#00b33c', accent: '#66ff99', particle: 'rgba(0, 255, 102, 0.4)' },
+            synth: { primary: '#ff00ff', secondary: '#7a00ff', accent: '#00ffff', particle: 'rgba(255, 0, 255, 0.4)' }
+        };
 
-        function resizeSpectrum() { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
-        window.addEventListener('resize', resizeSpectrum);
-        resizeSpectrum();
-
+        // MEDIA TAGS FOR ALBUM COVER
         fileInput.addEventListener('change', function() {
             if (this.files.length === 0) return;
             const file = this.files[0];
             audio.src = URL.createObjectURL(file);
             songNameDisplay.textContent = "🎧 " + file.name;
+            hasCover = false;
+
+            // Extract Cover Art
+            jsmediatags.read(file, {
+                onSuccess: function(tag) {
+                    const tags = tag.tags;
+                    if (tags.picture) {
+                        const { data, format } = tags.picture;
+                        let base64String = "";
+                        for (let i = 0; i < data.length; i++) {
+                            base64String += String.fromCharCode(data[i]);
+                        }
+                        albumCoverImg.src = `data:${format};base64,${btoa(base64String)}`;
+                        hasCover = true;
+                    }
+                },
+                onError: function(error) { console.log('No cover art found'); }
+            });
+
             audio.play();
             playBtn.textContent = '⏸';
             setupAudioContext();
@@ -367,14 +406,10 @@
         });
 
         progress.addEventListener('input', () => {
-            if (audio.duration) {
-                audio.currentTime = (progress.value / 100) * audio.duration;
-            }
+            if (audio.duration) audio.currentTime = (progress.value / 100) * audio.duration;
         });
 
-        volumeBar.addEventListener('input', (e) => {
-            audio.volume = e.target.value;
-        });
+        volumeBar.addEventListener('input', (e) => audio.volume = e.target.value);
 
         function formatTime(secs) {
             const m = Math.floor(secs / 60);
@@ -382,10 +417,16 @@
             return `${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
-        function changeStyle(style) {
+        function changeStyle(style, e) {
             currentStyle = style;
             document.querySelectorAll('.style-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
+            e.target.classList.add('active');
+        }
+
+        function changeTheme(theme, e) {
+            currentTheme = theme;
+            document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
+            e.target.classList.add('active');
         }
 
         function setupAudioContext() {
@@ -400,18 +441,113 @@
             analyser.connect(dest);
 
             analyser.fftSize = 256;
-            drawVisualizer();
+            drawLoop();
             isContextSetup = true;
         }
 
-        // MP4 VIDEO RECORDING LOGIC
-        recordBtn.addEventListener('click', () => {
-            if (!isRecording) {
-                startRecording();
-            } else {
-                stopRecording();
+        // MAIN DRAW LOOP
+        function drawLoop() {
+            requestAnimationFrame(drawLoop);
+
+            // Clear Background
+            ctx.fillStyle = '#03030a';
+            ctx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+
+            // Draw Background Particles
+            const theme = themes[currentTheme];
+            particles.forEach(p => { p.update(); p.draw(theme.particle); });
+
+            if (!analyser) return;
+
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            const centerX = mainCanvas.width / 2;
+            const centerY = mainCanvas.height / 2;
+
+            if (currentStyle === 'bars') {
+                analyser.getByteFrequencyData(dataArray);
+                const barWidth = (mainCanvas.width / bufferLength) * 1.5;
+                let x = (mainCanvas.width - (bufferLength * barWidth)) / 2;
+                for (let i = 0; i < bufferLength; i++) {
+                    const barHeight = (dataArray[i] / 255) * (mainCanvas.height * 0.4);
+                    const gradient = ctx.createLinearGradient(0, mainCanvas.height, 0, 0);
+                    gradient.addColorStop(0, theme.primary);
+                    gradient.addColorStop(0.5, theme.secondary);
+                    gradient.addColorStop(1, theme.accent);
+
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(x, mainCanvas.height * 0.7 - barHeight, barWidth - 2, barHeight);
+                    x += barWidth;
+                }
+            } else if (currentStyle === 'circle') {
+                analyser.getByteFrequencyData(dataArray);
+                const radius = 90;
+
+                // Spinning Album Cover / Disc
+                if (!audio.paused) discRotation += 0.015;
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(discRotation);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                ctx.clip();
+
+                if (hasCover) {
+                    ctx.drawImage(albumCoverImg, -radius, -radius, radius * 2, radius * 2);
+                } else {
+                    ctx.fillStyle = '#111';
+                    ctx.fill();
+                    ctx.fillStyle = theme.primary;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Spectrum Circle
+                for (let i = 0; i < bufferLength; i++) {
+                    const barHeight = (dataArray[i] / 255) * 80;
+                    const angle = (i * 2 * Math.PI) / bufferLength;
+                    const x1 = centerX + Math.cos(angle) * (radius + 5);
+                    const y1 = centerY + Math.sin(angle) * (radius + 5);
+                    const x2 = centerX + Math.cos(angle) * (radius + 5 + barHeight);
+                    const y2 = centerY + Math.sin(angle) * (radius + 5 + barHeight);
+
+                    ctx.strokeStyle = theme.primary;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.stroke();
+                }
+            } else if (currentStyle === 'wave') {
+                analyser.getByteTimeDomainData(dataArray);
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = theme.primary;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = theme.primary;
+                ctx.beginPath();
+                const sliceWidth = mainCanvas.width / bufferLength;
+                let x = 0;
+                for (let i = 0; i < bufferLength; i++) {
+                    const v = dataArray[i] / 128.0;
+                    const y = (v * mainCanvas.height) / 2;
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    x += sliceWidth;
+                }
+                ctx.lineTo(mainCanvas.width, mainCanvas.height / 2);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
             }
-        });
+        }
+
+        // CLEAN FULLSCREEN RECORDING
+        let mediaRecorder;
+        let recordedChunks = [];
+        let isRecording = false;
+
+        recordBtn.addEventListener('click', startRecording);
 
         function startRecording() {
             if (!audio.src) {
@@ -421,7 +557,12 @@
 
             setupAudioContext();
 
-            const canvasStream = canvas.captureStream(30);
+            // Hide UI for Clean Export
+            mainUI.style.opacity = '0';
+            setTimeout(() => mainUI.style.display = 'none', 500);
+            recordingOverlay.style.display = 'block';
+
+            const canvasStream = mainCanvas.captureStream(30);
             const audioStream = dest.stream;
 
             const combinedStream = new MediaStream([
@@ -429,14 +570,9 @@
                 ...audioStream.getAudioTracks()
             ]);
 
-            // MP4 MimeType Fallback logic
             let options = { mimeType: 'video/mp4;codecs=avc1' };
-            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-                options = { mimeType: 'video/mp4' };
-            }
-            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-                options = { mimeType: 'video/webm;codecs=vp9' };
-            }
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) options = { mimeType: 'video/mp4' };
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) options = { mimeType: 'video/webm;codecs=vp9' };
 
             mediaRecorder = new MediaRecorder(combinedStream, options);
             recordedChunks = [];
@@ -453,77 +589,21 @@
                 a.href = url;
                 a.download = `music-spectrum-video.${extension}`;
                 a.click();
+
+                // Restore UI
+                mainUI.style.display = 'block';
+                setTimeout(() => mainUI.style.opacity = '1', 50);
+                recordingOverlay.style.display = 'none';
             };
 
             mediaRecorder.start();
             isRecording = true;
-            recordBtn.textContent = '⏹ Stop & Export';
-            recordBtn.classList.add('recording');
         }
 
         function stopRecording() {
-            mediaRecorder.stop();
-            isRecording = false;
-            recordBtn.textContent = '🎬 Export MP4 Video';
-            recordBtn.classList.remove('recording');
-        }
-
-        function drawVisualizer() {
-            requestAnimationFrame(drawVisualizer);
-            const bufferLength = analyser.frequencyBinCount;
-            const dataArray = new Uint8Array(bufferLength);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            if (currentStyle === 'bars') {
-                analyser.getByteFrequencyData(dataArray);
-                const barWidth = (canvas.width / bufferLength) * 2;
-                let x = 0;
-                for (let i = 0; i < bufferLength; i++) {
-                    const barHeight = (dataArray[i] / 255) * canvas.height;
-                    const gradient = ctx.createLinearGradient(0, canvas.height, 0, 0);
-                    gradient.addColorStop(0, '#00f2fe');
-                    gradient.addColorStop(0.5, '#4facfe');
-                    gradient.addColorStop(1, '#ff0844');
-
-                    ctx.fillStyle = gradient;
-                    ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
-                    x += barWidth;
-                }
-            } else if (currentStyle === 'circle') {
-                analyser.getByteFrequencyData(dataArray);
-                const centerX = canvas.width / 2, centerY = canvas.height / 2, radius = 50;
-                for (let i = 0; i < bufferLength; i++) {
-                    const barHeight = (dataArray[i] / 255) * 55;
-                    const angle = (i * 2 * Math.PI) / bufferLength;
-                    const x1 = centerX + Math.cos(angle) * radius;
-                    const y1 = centerY + Math.sin(angle) * radius;
-                    const x2 = centerX + Math.cos(angle) * (radius + barHeight);
-                    const y2 = centerY + Math.sin(angle) * (radius + barHeight);
-
-                    ctx.strokeStyle = `hsl(${i * 4 + 180}, 100%, 50%)`;
-                    ctx.lineWidth = 2.5;
-                    ctx.beginPath();
-                    ctx.moveTo(x1, y1);
-                    ctx.lineTo(x2, y2);
-                    ctx.stroke();
-                }
-            } else if (currentStyle === 'wave') {
-                analyser.getByteTimeDomainData(dataArray);
-                ctx.lineWidth = 3;
-                ctx.strokeStyle = '#00f2fe';
-                ctx.shadowBlur = 8; ctx.shadowColor = '#00f2fe';
-                ctx.beginPath();
-                const sliceWidth = canvas.width / bufferLength;
-                let x = 0;
-                for (let i = 0; i < bufferLength; i++) {
-                    const v = dataArray[i] / 128.0;
-                    const y = (v * canvas.height) / 2;
-                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-                    x += sliceWidth;
-                }
-                ctx.lineTo(canvas.width, canvas.height / 2);
-                ctx.stroke();
-                ctx.shadowBlur = 0;
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
             }
         }
     </script>
